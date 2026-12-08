@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" id="mTheme" content="#110c2b">
+<title>MDMC</title>
+<meta name="claude:search" content="MDMC (Missão dada é missão cumprida): jogo de cartas para grupos no estilo verdade ou desafio. A cada rodada o app sorteia uma missão do público escolhido (até quatro, lidos do próprio arquivo, como Amigos, Família, Festa e Trabalho) e nível escolhidos e um participante alvo. Carta colorida pelo tipo (verdade azul-violeta, desafio laranja-rosa) sobre mesa índigo, alvo em selo branco, botão de tema claro e noturno, botões de nível, participantes, voltar e próximo. Cartas carregadas de um arquivo JSON, com importação de baralho próprio. Modo bloqueado em tela cheia com PIN para sair, para o celular passar de mão em mão.">
+<style>
+/* Fontes locais (pasta ./fonts), licença OFL: o app não depende de rede */
+@font-face{font-family:Rubik;font-weight:500;font-style:normal;font-display:swap;src:url(./fonts/rubik-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:Rubik;font-weight:700;font-style:normal;font-display:swap;src:url(./fonts/rubik-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:Rubik;font-weight:800;font-style:normal;font-display:swap;src:url(./fonts/rubik-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:Nunito;font-weight:600;font-style:normal;font-display:swap;src:url(./fonts/nunito-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Nunito;font-weight:700;font-style:normal;font-display:swap;src:url(./fonts/nunito-latin-700-normal.woff2) format('woff2')}
+/* VOICE: festa, energia, brincadeira com "operação"
+   IDEA: carta de baralho vibrante sobre mesa índigo; a cor diz o tipo (verdade = azul-violeta, desafio = laranja-rosa)
+   PICTURE: a carta inteira, com o ALVO em selo branco e um "?" ou "!" gigante de marca d'água
+   COLOUR+TYPE: índigo profundo + amarelo-ficha; dia = moldura creme, noite = moldura quase preta; Rubik + Nunito
+   LAYOUT: esboço original: nível|participantes|cadeado|tema, carta, volta|próximo, faixa de patrocínio */
+:root{color-scheme:light;
+  --bg:#f4e9cf;--frame:#fff6e2;--t1:#2e2468;--t2:#1d1748;--paper:#fffaf0;--paper2:#f6ecd6;
+  --ink:#1d1838;--ink2:#6c6688;--btn:#2e2468;--btnk:#fff;--btn2:#c3bcef;
+  --acc:#ffc21a;--acck:#241a00;--line:#1d18381f;--sheet:#fffaf0;--field:#f1e6cc;--adbg:#f1e6cc;
+  --ver:#3d6bff;--des:#ff4f5e;--shadow:0 14px 30px #1d174855,0 3px 6px #1d174833;
+  --cv1:#3d7bff;--cv2:#8a3dff;--cd1:#ff7a2e;--cd2:#ff2e74;--ce1:#ffc21a;--ce2:#ff8a00}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;
+  --bg:#07051a;--frame:#110c2b;--t1:#221a52;--t2:#150f36;--paper:#1d1740;--paper2:#171235;
+  --ink:#f3f0ff;--ink2:#a9a2d4;--btn:#2a2258;--btnk:#f3f0ff;--btn2:#a39bd6;
+  --acc:#ffc21a;--acck:#241a00;--line:#ffffff1c;--sheet:#1a1440;--field:#0e0a26;--adbg:#0c0822;
+  --ver:#7c9bff;--des:#ff6b78;--shadow:0 16px 34px #000b,0 3px 8px #0009;
+  --cv1:#2f62e0;--cv2:#7030e0;--cd1:#e8621f;--cd2:#e01f62;--ce1:#f0b000;--ce2:#e57a00}}
+:root[data-theme=dark]{color-scheme:dark;
+  --bg:#07051a;--frame:#110c2b;--t1:#221a52;--t2:#150f36;--paper:#1d1740;--paper2:#171235;
+  --ink:#f3f0ff;--ink2:#a9a2d4;--btn:#2a2258;--btnk:#f3f0ff;--btn2:#a39bd6;
+  --acc:#ffc21a;--acck:#241a00;--line:#ffffff1c;--sheet:#1a1440;--field:#0e0a26;--adbg:#0c0822;
+  --ver:#7c9bff;--des:#ff6b78;--shadow:0 16px 34px #000b,0 3px 8px #0009;
+  --cv1:#2f62e0;--cv2:#7030e0;--cd1:#e8621f;--cd2:#e01f62;--ce1:#f0b000;--ce2:#e57a00}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Nunito,system-ui,sans-serif;overflow:hidden;user-select:none;transition:background .3s}
+button{font:700 15px/1.1 Rubik,system-ui,sans-serif;color:var(--btnk);background:var(--btn);border:0;border-radius:16px;cursor:pointer;transition:transform .08s,background .2s,box-shadow .2s}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:active{transform:translateY(2px)}
+button:disabled{cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+:root{--adh:min(10dvh,96px)} /* rodapé de patrocínio: no máximo 10% da altura */
+.app{height:calc(100dvh - var(--adh));max-width:560px;margin:0 auto;display:grid;grid-template-rows:auto 1fr auto;gap:14px;padding:max(14px,env(safe-area-inset-top)) 14px 12px;background:var(--frame)}
+.top{display:grid;grid-template-columns:1fr auto auto auto;gap:8px}
+.bot{display:grid;grid-template-columns:1fr 1.5fr;gap:10px}
+.top button{min-height:60px;padding:8px 12px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;box-shadow:0 4px 0 #0000003d}
+.top small{font:600 12px Nunito,sans-serif;color:var(--btn2)}
+.top b{font-size:16px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bPart{min-width:104px}
+#bLock,#bTheme{width:52px;padding:0;align-items:center}
+#bLock svg,#bTheme svg{width:24px;height:24px}
+#bLock[aria-pressed=true]{background:var(--acc);color:var(--acck)}
+.bot button{min-height:62px;font-size:17px}
+#bBack{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--btn)}
+#bBack:disabled{opacity:.3}
+#bNext{background:var(--acc);color:var(--acck);font-size:19px;box-shadow:0 5px 0 #b37f00}
+#bNext:active{box-shadow:0 2px 0 #b37f00;transform:translateY(3px)}
+/* mesa índigo com pontilhado */
+.table{position:relative;border-radius:26px;padding:16px;display:grid;overflow:hidden;
+  background:radial-gradient(circle,#ffffff12 1.2px,transparent 1.6px) 0 0/18px 18px,radial-gradient(120% 90% at 50% 10%,var(--t1),var(--t2));
+  box-shadow:inset 0 0 0 1px #ffffff10,inset 0 14px 40px #0006}
+/* a carta: cor pelo tipo */
+.card{--c1:var(--ce1);--c2:var(--ce2);--fg:#241a00;--mk:"★";
+  position:relative;isolation:isolate;width:100%;height:100%;display:grid;grid-template-rows:auto 1fr auto;align-items:center;justify-items:center;text-align:center;gap:8px;
+  padding:20px 18px 14px;border-radius:22px;color:var(--fg);overflow:hidden;
+  background:radial-gradient(circle,#ffffff1f 1.5px,transparent 2px) 0 0/16px 16px,linear-gradient(150deg,var(--c1),var(--c2));
+  box-shadow:var(--shadow),inset 0 0 0 6px #ffffff2e,inset 0 0 0 7px #ffffff40}
+.card[data-t=verdade]{--c1:var(--cv1);--c2:var(--cv2);--fg:#fff;--mk:"?"}
+.card[data-t=desafio]{--c1:var(--cd1);--c2:var(--cd2);--fg:#fff;--mk:"!"}
+.card::after{content:var(--mk);position:absolute;z-index:-1;right:-.08em;bottom:-.28em;font:800 min(62vw,300px)/1 Rubik,sans-serif;color:#ffffff24;transform:rotate(-12deg);pointer-events:none}
+.card.in{animation:deal .4s cubic-bezier(.2,.8,.3,1.15)}
+.card.inb{animation:dealb .4s cubic-bezier(.2,.8,.3,1.15)}
+@keyframes deal{from{opacity:0;transform:translateX(56px) rotate(7deg) scale(.96)}}
+@keyframes dealb{from{opacity:0;transform:translateX(-56px) rotate(-7deg) scale(.96)}}
+/* ALVO: selo branco */
+.alvo{--s:clamp(92px,26vw,122px);width:var(--s);height:var(--s);border-radius:50%;display:grid;place-content:center;gap:1px;
+  background:#fff;color:#1d1838;box-shadow:0 8px 18px #0000004d,inset 0 0 0 5px #fff,inset 0 0 0 7px var(--c2);transform:rotate(-8deg)}
+.card.in .alvo,.card.inb .alvo{animation:stamp .5s .12s cubic-bezier(.3,1.6,.5,1) backwards}
+@keyframes stamp{from{opacity:0;transform:rotate(-24deg) scale(1.7)}}
+.alvo small{font:800 11px Rubik,sans-serif;letter-spacing:.14em;color:var(--c2)}
+.alvo b{font:800 clamp(40px,12vw,56px)/.9 Rubik,sans-serif}
+.tipo{display:inline-block;margin-bottom:12px;padding:4px 12px;border-radius:99px;background:#ffffff2e;box-shadow:inset 0 0 0 2px #ffffff80;font:800 13px Rubik,sans-serif;text-transform:uppercase;letter-spacing:.12em}
+.txt{font:700 clamp(21px,5.6vw,28px)/1.28 Rubik,sans-serif;max-width:22ch;text-wrap:balance;text-shadow:0 2px 0 #0000001f}
+.txt mark{color:#1d1838;background:#ffe066;padding:0 .22em;border-radius:8px;box-shadow:0 2px 0 #0003}
+.meta{justify-self:stretch;padding-top:8px;border-top:2px dashed color-mix(in srgb,var(--fg) 35%,transparent);font:600 13px Nunito,sans-serif;opacity:.85}
+.empty .txt{font-size:clamp(19px,5vw,23px)}
+</style>
+<main class="app">
+  <div class="top">
+    <button id="bNivel" aria-haspopup="dialog"><small id="lNivelS">Nível</small><b id="lNivel">—</b></button>
+    <button id="bPart" aria-haspopup="dialog"><small>Participantes</small><b id="lPart">—</b></button>
+    <button id="bTheme" aria-pressed="false" aria-label="Modo noturno"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path id="thIcon" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+    <button id="bLock" aria-pressed="false" aria-label="Modo bloqueado"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path id="shackle" d="M8 10.5V7.5a4 4 0 0 1 7.6-1.7"/></svg></button>
+  </div>
+  <section class="table" id="mesa" aria-live="polite">
+    <div class="card empty" id="card">
+      <div class="alvo"><small>ALVO</small><b id="cAlvo">?</b></div>
+      <div><span class="tipo" id="cTipo" hidden></span><div class="txt" id="cTxt">Carregando cartas…</div></div>
+      <div class="meta" id="cMeta"></div>
+    </div>
+  </section>
+  <div class="bot">
+    <button id="bBack" disabled>◀ Volta</button>
+    <button id="bNext">Próximo ▶</button>
+  </div>
+</main>
+
+<style>
+.ad{height:var(--adh);width:100%;background:var(--adbg);border-top:1px solid var(--line);padding:0 max(12px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(12px,env(safe-area-inset-left));overflow:hidden}
+.ad a{height:100%;max-width:560px;margin:0 auto;display:flex;align-items:center;gap:12px;color:var(--ink);text-decoration:none;padding-block:6px;transition:opacity .2s}
+.ad a.fade{opacity:0}
+.ad a[href]{cursor:pointer}
+.ad img{height:100%;max-width:38%;object-fit:contain;border-radius:8px}
+.ad .t{flex:1;display:grid;line-height:1.2}
+.ad .t b,.ad .t span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ad .t b{font:700 clamp(13px,2.2dvh,17px) Rubik,sans-serif}
+.ad .t span{font-size:13px;color:var(--ink2)}
+.ad small{flex:none;font-size:11px;color:var(--ink2);border:1px solid var(--line);border-radius:6px;padding:2px 6px}
+.ad .bar{width:4px;align-self:stretch;border-radius:4px;flex:none}
+</style>
+<aside class="ad" id="ad" aria-label="Patrocinador">
+  <a id="adLink" rel="noopener sponsored" target="_blank"><span class="bar" id="adBar"></span><img id="adImg" alt="" hidden><span class="t"><b id="adTxt"></b><span id="adDet"></span></span><small>Patrocínio</small></a>
+  <input type="file" id="fAds" accept=".json,application/json" hidden>
+</aside>
+
+<style>
+.dlg{position:fixed;inset:0;background:#0009;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:none;place-items:end center;z-index:9}
+.dlg.on{display:grid}
+.sheet{width:min(560px,100%);background:var(--sheet);color:var(--ink);border-radius:24px 24px 0 0;padding:12px 18px max(20px,env(safe-area-inset-bottom));display:grid;gap:12px;animation:up .25s ease-out;box-shadow:0 -10px 30px #0004}
+.sheet::before{content:"";justify-self:center;width:44px;height:5px;border-radius:5px;background:var(--line)}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet h2{margin:0 0 2px;font:700 21px Rubik,sans-serif}
+.sheet button{color:var(--ink);background:var(--field)}
+.opt{min-height:56px;padding:0 16px;display:flex;justify-content:space-between;align-items:center;font-size:17px}
+.sheet .opt.sel{background:var(--acc);color:var(--acck)}
+.opt span{font:600 14px Nunito,sans-serif;opacity:.75}
+.step{display:grid;grid-template-columns:64px 1fr 64px;align-items:center;gap:10px}
+.step button{height:64px;font-size:30px}
+.step output{text-align:center;font:800 60px Rubik,sans-serif;color:var(--acc)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row button{min-height:52px}
+.sheet .row .ok,.gate .row .ok{background:var(--acc);color:var(--acck)}
+.note{font-size:13px;color:var(--ink2);margin:0}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;background:var(--field);border-radius:16px;padding:6px}
+.sheet .seg button{min-height:46px;background:none;font-size:16px}
+.sheet .seg button[aria-checked=true]{background:var(--paper);color:var(--ink);box-shadow:0 2px 6px #0003,inset 0 -3px 0 var(--acc)}
+.sheet button:disabled{opacity:.45}
+</style>
+<div class="dlg" id="dNivel" role="dialog" aria-modal="true" aria-labelledby="hN">
+  <div class="sheet">
+    <h2 id="hN">Público e nível</h2>
+    <div class="seg" id="pubSeg" role="radiogroup" aria-label="Público"></div>
+    <p class="note" id="pubNote" hidden>Com o jogo bloqueado, só o dono pode trocar o público (destrave com o PIN).</p>
+    <div id="lvList" style="display:grid;gap:10px"></div>
+    <div class="row">
+      <button id="bImport">Importar .json</button>
+      <button id="bReset">Cartas padrão</button>
+    </div>
+    <p class="note" id="srcNote"></p>
+    <input type="file" id="fIn" accept=".json,application/json" hidden>
+  </div>
+</div>
+<div class="dlg" id="dPart" role="dialog" aria-modal="true" aria-labelledby="hP">
+  <div class="sheet">
+    <h2 id="hP">Quantos participantes?</h2>
+    <div class="step"><button id="pMinus" aria-label="Menos">−</button><output id="pVal">4</output><button id="pPlus" aria-label="Mais">+</button></div>
+    <p class="note">Numere a roda no sentido horário: o alvo sorteado é o número de cada pessoa.</p>
+    <div class="row"><button id="pCancel">Cancelar</button><button class="ok" id="pOk">Confirmar</button></div>
+  </div>
+</div>
+<style>
+.pin{width:100%;height:60px;border-radius:14px;border:2px solid var(--line);background:var(--field);color:var(--ink);font:800 28px Rubik,sans-serif;text-align:center;letter-spacing:.4em}
+.pin:focus{outline:none;border-color:var(--acc)}
+.err{color:var(--des);font-size:14px;min-height:1.2em;margin:0}
+.gate{position:fixed;inset:0;z-index:20;background:radial-gradient(90% 60% at 50% 30%,var(--t1),var(--t2));display:none;place-items:center;padding:24px}
+.gate.on{display:grid}
+.gate .box{width:min(380px,100%);display:grid;gap:14px;text-align:center;background:linear-gradient(180deg,var(--paper),var(--paper2));color:var(--ink);padding:26px 20px 20px;border-radius:18px;box-shadow:var(--shadow)}
+.gate h2{margin:0;font:700 24px Rubik,sans-serif}
+.gate p{margin:0;color:var(--ink2)}
+.gate .row button{color:var(--ink);background:var(--field)}
+.gate svg{width:64px;height:64px;margin:0 auto;padding:12px;color:var(--acc);border:3px solid currentColor;border-radius:50%;transform:rotate(-8deg)}
+</style>
+<div class="dlg" id="dLock" role="dialog" aria-modal="true" aria-labelledby="hL">
+  <form class="sheet" id="fLock" autocomplete="off">
+    <h2 id="hL">Ativar modo bloqueado</h2>
+    <p class="note">O jogo fica em tela cheia e só sai com este PIN. O PIN vale só para esta partida e não fica gravado.</p>
+    <input class="pin" id="pin1" type="password" inputmode="numeric" pattern="[0-9]*" minlength="4" maxlength="8" placeholder="PIN" aria-label="Novo PIN">
+    <input class="pin" id="pin2" type="password" inputmode="numeric" pattern="[0-9]*" minlength="4" maxlength="8" placeholder="Repita" aria-label="Confirmar PIN">
+    <p class="err" id="lErr"></p>
+    <div class="row"><button type="button" id="lCancel">Cancelar</button><button class="ok" type="submit">Bloquear</button></div>
+  </form>
+</div>
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="hG">
+  <form class="box" id="fGate" autocomplete="off">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
+    <h2 id="hG">Jogo bloqueado</h2>
+    <p id="gMsg">Digite o PIN do dono do celular para sair.</p>
+    <input class="pin" id="gPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="PIN" aria-label="PIN">
+    <p class="err" id="gErr"></p>
+    <div class="row"><button type="button" id="gBack">Voltar ao jogo</button><button class="ok" type="submit" id="gOk">Destravar</button></div>
+  </form>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('mg_'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('mg_'+k,JSON.stringify(v))}catch{}}};
+
+// --- tema claro/noturno: segue o aparelho até o usuário escolher; a escolha fica salva
+const MOON='M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z',
+  SUN='M12 8.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7zM12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4';
+function applyTheme(t){
+  document.documentElement.dataset.theme=t;const dark=t==='dark',b=$('bTheme');
+  b.setAttribute('aria-pressed',dark);b.setAttribute('aria-label',dark?'Modo claro':'Modo noturno');
+  $('thIcon').setAttribute('d',dark?SUN:MOON);$('mTheme').setAttribute('content',dark?'#110c2b':'#fff6e2');
+}
+const sysDark=()=>!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
+applyTheme(store.get('tema',null)||(sysDark()?'dark':'light'));
+$('bTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';store.set('tema',t);applyTheme(t)};
+
+// RNG criptográfico, sem viés de módulo
+const rnd=n=>{const lim=Math.floor(0x100000000/n)*n,a=new Uint32Array(1);do crypto.getRandomValues(a);while(a[0]>=lim);return a[0]%n};
+const shuffle=arr=>{const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+
+let cards=[],pubList=[],pubField=null,dropped=[],src='padrão',publico=store.get('publico',null),nivel=store.get('nivel',null),parts=store.get('parts',4);
+let deck=[],hist=[],pos=-1,lastAlvo=0;
+
+// minúsculas e sem acento: "Família" e "familia" são o mesmo público
+const norm=v=>String(v).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+// Público = 1º campo do 1º registro (qualquer nome). Os botões são os 4 primeiros
+// valores distintos na ordem em que aparecem no arquivo; os demais são descartados.
+const MAX_PUB=4,RESERVED=['nivel','texto','tipo'];
+function validate(data){
+  if(!Array.isArray(data))throw new Error('o JSON deve ser um array de registros');
+  const first=data.find(r=>r&&typeof r==='object'&&!Array.isArray(r));
+  if(!first)throw new Error('nenhum registro encontrado');
+  const f0=Object.keys(first)[0],field=f0&&!RESERVED.includes(norm(f0))?f0:null;
+  const seen=new Map(),rows=[];
+  for(const r of data){
+    if(!r||r.nivel==null||typeof r.texto!=='string'||!r.texto.trim())continue;
+    const v=field&&r[field]!=null?String(r[field]).trim():'',label=v||'Geral',k=norm(label);
+    if(!seen.has(k))seen.set(k,{k,label,n:0});
+    seen.get(k).n++;
+    rows.push({publico:k,nivel:String(r.nivel),texto:r.texto.trim(),tipo:r.tipo?String(r.tipo).toLowerCase():''});
+  }
+  if(!rows.length)throw new Error('nenhum registro com "nivel" e "texto"');
+  const all=[...seen.values()],pubs=all.slice(0,MAX_PUB),keep=new Set(pubs.map(p=>p.k));
+  return {list:rows.filter(c=>keep.has(c.publico)),pubs,field,dropped:all.slice(MAX_PUB)};
+}
+const EMPTY={list:[],pubs:[],field:null,dropped:[]};
+const pubs=()=>pubList.map(p=>p.k);
+const inPub=()=>cards.filter(c=>c.publico===publico);
+const levels=()=>[...new Set(inPub().map(c=>c.nivel))].sort((a,b)=>a.localeCompare(b,'pt',{numeric:true}));
+const lvName=l=>/^\d+$/.test(l)?'Nível '+l:l;
+const pubName=k=>(pubList.find(p=>p.k===k)||{label:k||''}).label;
+
+function newDeck(){deck=shuffle(inPub().filter(c=>c.nivel===nivel))}
+function restart(){hist=[];pos=-1;lastAlvo=0;newDeck();render(0);paintAd()}
+function drawAlvo(){
+  if(parts<2)return 1;
+  let a;do a=rnd(parts)+1;while(a===lastAlvo); // sem repetir o mesmo alvo em sequência
+  return lastAlvo=a;
+}
+function drawOutro(alvo){let o;do o=rnd(parts)+1;while(o===alvo);return o}
+
+function draw(){
+  if(!deck.length)newDeck();
+  const c=deck.pop(),alvo=drawAlvo();
+  nextAd(); // carta nova = próximo patrocinador da lista
+  hist.push({c,alvo,outro:/\{outro\}/.test(c.texto)?drawOutro(alvo):0,left:deck.length});
+  pos=hist.length-1;
+}
+const esc=s=>s.replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+function render(dir){
+  const card=$('card');
+  $('lNivel').textContent=nivel?pubName(publico):'—';$('lNivelS').textContent=nivel?lvName(nivel):'Nível';
+  $('lPart').textContent=parts;
+  $('bBack').disabled=pos<=0;
+  if(pos<0){card.className='card empty';card.dataset.t='';$('cAlvo').textContent='?';$('cTipo').hidden=true;
+    $('cTxt').textContent=cards.length?'Toque em PRÓXIMO para sortear a primeira missão.':'Nenhuma carta carregada. Toque em NÍVEL › Importar .json.';$('cMeta').textContent='MDMC · Missão dada é missão cumprida';return}
+  const h=hist[pos],total=cards.filter(c=>c.publico===h.c.publico&&c.nivel===h.c.nivel).length;
+  $('cAlvo').textContent=h.alvo;
+  card.dataset.t=h.c.tipo||'';
+  const t=$('cTipo');t.hidden=!h.c.tipo;t.textContent=h.c.tipo;t.dataset.t=h.c.tipo;
+  $('cTxt').innerHTML=esc(h.c.texto).replace(/\{outro\}/g,'<mark>'+h.outro+'</mark>');
+  $('cMeta').textContent=`Rodada ${pos+1} · ${pubName(h.c.publico)} · ${lvName(h.c.nivel)} · ${total-h.left}/${total} cartas`;
+  card.className='card';void card.offsetWidth;card.classList.add(dir<0?'inb':'in');
+}
+
+function next(){if(!cards.length)return;if(pos<hist.length-1)pos++;else draw();render(1)}
+function back(){if(pos>0){pos--;render(-1)}}
+
+function setCards(info,label){
+  cards=info.list;pubList=info.pubs;pubField=info.field;dropped=info.dropped;src=label;
+  if(!pubs().includes(publico))publico=pubs()[0];
+  if(!levels().includes(nivel))nivel=levels()[0];
+  store.set('publico',publico);store.set('nivel',nivel);restart();
+}
+
+// --- diálogos
+const open=d=>{$(d).classList.add('on')},close=d=>{$(d).classList.remove('on')};
+document.querySelectorAll('.dlg').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)close(d.id)}));
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')document.querySelectorAll('.dlg.on').forEach(d=>close(d.id));
+  else if(!document.querySelector('.dlg.on,.gate.on')){if(e.key==='ArrowRight'||e.key===' ')next();if(e.key==='ArrowLeft')back()}
+});
+
+function openNivel(){
+  const P=inPub();
+  $('pubSeg').innerHTML=pubs().map(p=>`<button role="radio" aria-checked="${p===publico}" data-p="${esc(p)}"${lock&&p!==publico?' disabled':''}>${esc(pubName(p))}</button>`).join('');
+  $('pubSeg').hidden=pubs().length<2;$('pubNote').hidden=!lock;
+  $('lvList').innerHTML=levels().map(l=>`<button class="opt${l===nivel?' sel':''}" data-l="${esc(l)}">${esc(lvName(l))}<span>${P.filter(c=>c.nivel===l).length} cartas</span></button>`).join('')||'<p class="note">Sem cartas.</p>';
+  $('srcNote').textContent=`Baralho: ${src} · público pelo campo ${pubField?'"'+pubField+'"':'(nenhum: tudo em Geral)'}`+
+    (dropped.length?` · ignorados (limite de ${MAX_PUB}): ${dropped.map(p=>p.label+' ('+p.n+')').join(', ')}`:'');
+  open('dNivel');
+}
+$('pubSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||lock||b.dataset.p===publico)return;
+  publico=b.dataset.p;if(!levels().includes(nivel))nivel=levels()[0];
+  store.set('publico',publico);store.set('nivel',nivel);restart();openNivel()});
+$('lvList').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;
+  if(b.dataset.l!==nivel){nivel=b.dataset.l;store.set('nivel',nivel);restart()}close('dNivel')});
+$('bNivel').onclick=openNivel;
+$('bImport').onclick=()=>$('fIn').click();
+$('fIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const raw=JSON.parse(await f.text()),info=validate(raw);store.set('custom',{name:f.name,raw});setCards(info,f.name);openNivel()}
+  catch(err){$('srcNote').textContent='Arquivo inválido: '+err.message}};
+$('bReset').onclick=()=>{store.set('custom',null);loadDefault().then(openNivel)};
+
+let pTmp=parts;
+$('bPart').onclick=()=>{pTmp=parts;$('pVal').textContent=pTmp;open('dPart')};
+$('pMinus').onclick=()=>{pTmp=Math.max(2,pTmp-1);$('pVal').textContent=pTmp};
+$('pPlus').onclick=()=>{pTmp=Math.min(50,pTmp+1);$('pVal').textContent=pTmp};
+$('pCancel').onclick=()=>close('dPart');
+$('pOk').onclick=()=>{parts=pTmp;store.set('parts',parts);lastAlvo=0;close('dPart');render(0)};
+
+$('bNext').onclick=next;$('bBack').onclick=back;
+
+// swipe: esquerda = próximo, direita = volta
+let sx=null;
+$('mesa').addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
+$('mesa').addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(dx<-50)next();else if(dx>50)back()});
+
+const DECK_FILE='./cartas.json';
+async function loadDefault(){
+  try{const r=await fetch(DECK_FILE,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);setCards(validate(await r.json()),'cartas.json')}
+  catch(err){setCards(EMPTY,'nenhum');$('cTxt').textContent='Não foi possível ler '+DECK_FILE+' ('+err.message+'). Toque em NÍVEL › Importar .json.'}
+}
+// --- modo bloqueado
+// Web: tela cheia + PIN (trava "de cortesia"; o navegador sempre deixa sair).
+// APK: plugin nativo Kiosk -> startLockTask() (fixação de tela do Android); sair do pin exige a credencial do aparelho.
+const Cap=(window.Capacitor&&window.Capacitor.Plugins)||{},Kiosk=Cap.Kiosk,AppP=Cap.App;
+let lock=null,fails=0,waitUntil=0; // lock={salt,hash} só em memória: fechar o app encerra o bloqueio
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const digest=async(pin,salt)=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+pin)));
+const isFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+function goFs(){const el=document.documentElement;
+  try{const p=el.requestFullscreen?el.requestFullscreen({navigationUI:'hide'}):el.webkitRequestFullscreen&&el.webkitRequestFullscreen();p&&p.catch&&p.catch(()=>{})}catch{}
+  try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch{}}
+async function exitFs(){try{if(isFs())await(document.exitFullscreen?document.exitFullscreen():document.webkitExitFullscreen())}catch{}}
+function syncLock(){const on=!!lock;$('bLock').setAttribute('aria-pressed',on);
+  $('shackle').setAttribute('d',on?'M8 10.5V7.5a4 4 0 0 1 8 0v3':'M8 10.5V7.5a4 4 0 0 1 7.6-1.7');
+  $('bImport').disabled=on;$('bReset').disabled=on;paintAd()}
+function showGate(msg){document.querySelectorAll('.dlg.on').forEach(d=>close(d.id));
+  $('gMsg').textContent=msg||'Digite o PIN do dono do celular para sair.';$('gErr').textContent='';$('gPin').value='';
+  $('gate').classList.add('on');setTimeout(()=>$('gPin').focus(),60)}
+const hideGate=()=>$('gate').classList.remove('on');
+
+$('bLock').onclick=()=>{if(lock){showGate();return}
+  $('pin1').value=$('pin2').value='';$('lErr').textContent='';open('dLock');setTimeout(()=>$('pin1').focus(),60)};
+$('lCancel').onclick=()=>close('dLock');
+$('fLock').onsubmit=async e=>{e.preventDefault();const a=$('pin1').value,b=$('pin2').value;
+  if(!/^\d{4,8}$/.test(a)){$('lErr').textContent='Use de 4 a 8 dígitos.';return}
+  if(a!==b){$('lErr').textContent='Os PINs não conferem.';return}
+  goFs(); // ainda dentro do gesto do usuário
+  const salt=hex(crypto.getRandomValues(new Uint8Array(16)));
+  lock={salt,hash:await digest(a,salt)};fails=0;waitUntil=0;close('dLock');syncLock();
+  try{Kiosk&&await Kiosk.enter()}catch{}};
+$('gBack').onclick=()=>{hideGate();if(lock)goFs()};
+$('fGate').onsubmit=async e=>{e.preventDefault();if(!lock){hideGate();return}
+  const now=Date.now();if(now<waitUntil){$('gErr').textContent=`Aguarde ${Math.ceil((waitUntil-now)/1000)} s.`;return}
+  if(await digest($('gPin').value,lock.salt)!==lock.hash){fails++;$('gPin').value='';
+    if(fails>=5){waitUntil=Date.now()+30000*2**Math.min(fails-5,4);$('gErr').textContent=`Muitas tentativas. Aguarde ${Math.round((waitUntil-Date.now())/1000)} s.`}
+    else $('gErr').textContent='PIN incorreto.';return}
+  lock=null;syncLock();hideGate();try{Kiosk&&await Kiosk.exit()}catch{}await exitFs()};
+const onFs=()=>{if(lock&&!isFs())showGate('Tela cheia encerrada. Digite o PIN para sair ou volte ao jogo.')};
+document.addEventListener('fullscreenchange',onFs);document.addEventListener('webkitfullscreenchange',onFs);
+document.addEventListener('visibilitychange',()=>{if(lock&&document.hidden)showGate()});
+// APK: o botão voltar nunca fecha o app enquanto bloqueado
+AppP&&AppP.addListener&&AppP.addListener('backButton',()=>{
+  if($('gate').classList.contains('on'))return;
+  const d=document.querySelector('.dlg.on');if(d){close(d.id);return}
+  if(lock){showGate();return}
+  if(pos>0)back();else AppP.exitApp&&AppP.exitApp()});
+
+// --- rodapé de patrocinadores
+// AD_FEED: arquivo na pasta do app. Imagens (img) também precisam estar na pasta do app, por caminho relativo.
+// Registro: {"texto","detalhe"?,"img"?,"link"?(https),"cor"?(#hex),"publico":"todos"| um dos públicos do baralho (comparação sem acento/maiúsculas)}
+const AD_FEED='./patrocinadores.json';
+// Rodízio sequencial na ordem do arquivo: avança 1 a cada carta nova e volta ao início ao fim da lista.
+let ads=[],adI=0,adErr='';
+// Só caminhos relativos à pasta atual: sem "/" inicial, sem "..", sem esquema (file:, C:\, http:).
+function relPath(v){if(typeof v!=='string')return'';const p=v.trim().replace(/^\.\//,'');
+  return p&&!/^[a-z][a-z0-9+.-]*:|^[\\/]|(^|[\\/])\.\.([\\/]|$)/i.test(p)&&/^[\w\-. /]+$/.test(p)?'./'+p:''}
+function validAds(d){return Array.isArray(d)?d.filter(a=>a&&(a.texto||a.img)).map(a=>({
+  texto:String(a.texto||''),detalhe:String(a.detalhe||''),
+  img:relPath(a.img),
+  link:typeof a.link==='string'&&/^https:\/\//.test(a.link)?a.link:'',
+  cor:/^#[0-9a-f]{3,8}$/i.test(a.cor||'')?a.cor:'#f4c542',
+  publico:norm(a.publico||'todos')})):[]}
+const adList=()=>ads.filter(a=>a.publico==='todos'||a.publico===publico);
+function paintAd(){
+  const L=adList(),a=$('adLink');
+  if(!L.length){a.hidden=!adErr;a.removeAttribute('href');$('adImg').hidden=true;$('adBar').style.background='#ff8f84';
+    $('adTxt').textContent=adErr;$('adDet').textContent=location.protocol==='file:'?'Toque aqui e escolha o patrocinadores.json (o navegador bloqueia a leitura automática em arquivo local).':'';return}
+  a.hidden=false;const x=L[adI%L.length];
+  $('adTxt').textContent=x.texto;$('adDet').textContent=x.detalhe;$('adBar').style.background=x.cor;
+  const im=$('adImg');if(x.img){im.src=x.img;im.alt=x.texto;im.hidden=false}else{im.hidden=true;im.removeAttribute('src')}
+  // link só fora do bloqueio: ninguém sai do app com o celular emprestado
+  if(x.link&&!lock)a.href=x.link;else a.removeAttribute('href');
+}
+function nextAd(){
+  const n=adList().length;if(n<2)return;
+  adI=(adI+1)%n;const a=$('adLink');a.classList.add('fade');
+  setTimeout(()=>{paintAd();a.classList.remove('fade')},200);
+}
+$('adLink').addEventListener('click',e=>{if($('adLink').hasAttribute('href'))return;e.preventDefault();
+  if(!adList().length&&adErr&&!lock)$('fAds').click()}); // sem feed: escolher o arquivo manualmente
+$('fAds').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const d=validAds(JSON.parse(await f.text()));if(!d.length)throw new Error('nenhum patrocinador válido');
+    ads=d;store.set('ads',d);adErr='';adI=0;paintAd()}
+  catch(err){adErr='Arquivo de patrocinadores inválido: '+err.message;paintAd()}};
+(async()=>{
+  try{const r=await fetch(AD_FEED,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const d=validAds(await r.json());if(!d.length)throw new Error('lista vazia ou inválida');ads=d;store.set('ads',d)}
+  catch(e){ads=validAds(store.get('ads',[]));if(!ads.length)adErr='Patrocinadores indisponíveis: '+AD_FEED+' ('+(e&&e.message||'falha')+')'}
+  paintAd();
+})();
+
+const custom=store.get('custom',null);
+const craw=custom&&(custom.raw||custom.list);
+if(Array.isArray(craw)){try{setCards(validate(craw),custom.name)}catch{loadDefault()}}else loadDefault();
+}
+</script>
+</body>
+</html>
